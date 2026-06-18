@@ -1,0 +1,20 @@
+# Build output
+build/
+target/
+
+# Gradle cache
+.gradle/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Test/scan output
+test-output/
+reports/
+
+# OS
+.DS_Store
+Thumbs.db
