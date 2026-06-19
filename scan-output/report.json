@@ -1,0 +1,91 @@
+{
+  "scan" : {
+    "target" : "https://example.com",
+    "startedAt" : "2026-06-18T16:51:29.944765700Z",
+    "completedAt" : "2026-06-18T16:52:02.326077800Z",
+    "totalDiscovered" : 10,
+    "uniqueEndpoints" : 10
+  },
+  "endpoints" : [ {
+    "url" : "https://suspicious-login-portal.example.com/",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://mealsain.example.com/",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://example.com/assets/file.pdf",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://ctm.example.com/api/v1/cte/policies",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://exfil.example.com/upload",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://iana.org/domains/example",
+    "method" : "GET",
+    "source" : "CRAWLER",
+    "statusCode" : 200,
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:51:31.393194900Z"
+  }, {
+    "url" : "https://cdn.example.com/skills/my-skill-1.2.0.zip",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://example.com/some/rss/feed.xml",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://archive.example.com/",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  }, {
+    "url" : "https://example.com/already-shortened",
+    "method" : "GET",
+    "source" : "PASSIVE",
+    "auth" : "UNKNOWN",
+    "risk" : "LOW",
+    "meta" : { },
+    "discoveredAt" : "2026-06-18T16:52:02.324062900Z"
+  } ]
+}

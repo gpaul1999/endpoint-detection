@@ -32,7 +32,9 @@ public class WebCrawlerModule implements ReconModule {
     private static final Logger log = LoggerFactory.getLogger(WebCrawlerModule.class);
 
     private static final Pattern FETCH_URL = Pattern.compile(
-        "(?:fetch|axios\\.(?:get|post|put|delete|patch))\\s*\\(\\s*[\"'`]([^\"'`]+)[\"'`]");
+        "(?:fetch|axios\\.(?:get|post|put|delete|patch)|new\\s+EventSource)\\s*\\(\\s*[\"'`]([^\"'`$][^\"'`]*)[\"'`]");
+    private static final Pattern FETCH_TEMPLATE = Pattern.compile(
+        "(?:fetch|axios\\.(?:get|post|put|delete|patch)|new\\s+EventSource)\\s*\\(\\s*`([^`]*\\$\\{[^`]*)`");
     private static final Pattern XHR_URL = Pattern.compile(
         "XMLHttpRequest[^;]*\\.open\\s*\\([^,]+,\\s*[\"'`]([^\"'`]+)[\"'`]");
 
@@ -127,6 +129,15 @@ public class WebCrawlerModule implements ReconModule {
                 }
             }
         }
+        // Template literals: fetch(`/api/${id}/x`) → normalize ${...} → /api/{id}/x
+        Matcher tm = FETCH_TEMPLATE.matcher(scriptContent);
+        while (tm.find()) {
+            String normalized = tm.group(1).replaceAll("\\$\\{[^}]+\\}", "{id}");
+            String resolved = resolveUrl(normalized, baseUrl);
+            if (resolved != null) {
+                registerEndpoint(resolved, "GET", null, registry, results);
+            }
+        }
     }
 
     private void processRobotsAndSitemap(String baseUrl, EndpointRegistry registry, List<Endpoint> results) {
@@ -190,7 +201,8 @@ public class WebCrawlerModule implements ReconModule {
         try {
             if (path.startsWith("http")) return path;
             URI base = URI.create(baseUrl);
-            if (path.startsWith("/")) return base.getScheme() + "://" + base.getHost() + path;
+            // getAuthority() preserves port (e.g. localhost:7171), getHost() drops it
+            if (path.startsWith("/")) return base.getScheme() + "://" + base.getAuthority() + path;
             return null;
         } catch (Exception e) {
             return null;

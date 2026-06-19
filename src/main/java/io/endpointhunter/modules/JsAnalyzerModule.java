@@ -50,29 +50,85 @@ public class JsAnalyzerModule implements ReconModule {
             .readTimeout(config.requestTimeoutMs(), TimeUnit.MILLISECONDS)
             .build();
 
+        URI base = URI.create(config.targetUrl());
+        String baseAuthority = base.getAuthority(); // host:port
+        String scheme = base.getScheme();
+
+        // Analyze external .js files discovered by crawler
         List<String> jsUrls = registry.all().stream()
             .map(Endpoint::url)
             .filter(url -> url.endsWith(".js") || url.contains(".js?"))
             .distinct()
             .toList();
 
+        // Also analyze HTML pages for inline scripts
+        List<String> htmlUrls = registry.all().stream()
+            .map(Endpoint::url)
+            .filter(url -> !url.endsWith(".js") && !url.contains(".js?")
+                && !url.matches(".*\\.(css|png|jpg|gif|ico|woff|svg)(\\?.*)?$"))
+            .distinct()
+            .toList();
+
         List<Endpoint> results = new ArrayList<>();
-        String baseHost = URI.create(config.targetUrl()).getHost();
-        String scheme = URI.create(config.targetUrl()).getScheme();
 
         for (String jsUrl : jsUrls) {
             try {
-                results.addAll(analyzeJsFile(jsUrl, baseHost, scheme, client, registry));
+                results.addAll(analyzeJsFile(jsUrl, baseAuthority, scheme, client, registry));
             } catch (Exception e) {
                 log.debug("[JsAnalyzer] Failed to analyze {}: {}", jsUrl, e.getMessage());
             }
         }
 
-        log.info("[JsAnalyzer] Discovered {} endpoints from {} JS files", results.size(), jsUrls.size());
+        for (String htmlUrl : htmlUrls) {
+            try {
+                results.addAll(analyzeHtmlInlineScripts(htmlUrl, baseAuthority, scheme, client, registry));
+            } catch (Exception e) {
+                log.debug("[JsAnalyzer] Failed to analyze inline scripts in {}: {}", htmlUrl, e.getMessage());
+            }
+        }
+
+        log.info("[JsAnalyzer] Discovered {} endpoints from {} JS files + {} HTML pages",
+            results.size(), jsUrls.size(), htmlUrls.size());
         return results;
     }
 
-    private List<Endpoint> analyzeJsFile(String jsUrl, String baseHost, String scheme,
+    private List<Endpoint> analyzeHtmlInlineScripts(String htmlUrl, String baseAuthority, String scheme,
+                                                      OkHttpClient client, EndpointRegistry registry) throws Exception {
+        Request req = new Request.Builder().url(htmlUrl).build();
+        List<Endpoint> results = new ArrayList<>();
+        try (var resp = client.newCall(req).execute()) {
+            if (!resp.isSuccessful() || resp.body() == null) return results;
+            String html = resp.body().string();
+            // Extract content of <script> tags without src
+            Matcher scriptTag = Pattern.compile("<script(?![^>]*\\bsrc\\b)[^>]*>([\\s\\S]*?)</script>",
+                Pattern.CASE_INSENSITIVE).matcher(html);
+            while (scriptTag.find()) {
+                String scriptContent = scriptTag.group(1);
+                extractPathsFromScript(scriptContent, htmlUrl, baseAuthority, scheme, registry, results);
+            }
+        }
+        return results;
+    }
+
+    private void extractPathsFromScript(String content, String sourceUrl, String baseAuthority,
+                                         String scheme, EndpointRegistry registry, List<Endpoint> results) {
+        Set<String> found = new HashSet<>();
+        for (Pattern p : PATTERNS) {
+            Matcher m = p.matcher(content);
+            while (m.find()) found.add(m.group(1));
+        }
+        // Template literals: normalize ${...} → {id}
+        Matcher tm = Pattern.compile("[\"'`](/[^\"'`]*\\$\\{[^\"'`]*)[\"'`]").matcher(content);
+        while (tm.find()) {
+            found.add(tm.group(1).replaceAll("\\$\\{[^}]+\\}", "{id}"));
+        }
+        for (String path : found) {
+            String url = path.startsWith("http") ? path : scheme + "://" + baseAuthority + path;
+            results.add(buildEndpoint(url, sourceUrl, RiskLevel.LOW, registry));
+        }
+    }
+
+    private List<Endpoint> analyzeJsFile(String jsUrl, String baseAuthority, String scheme,
                                           OkHttpClient client, EndpointRegistry registry) throws Exception {
         Request req = new Request.Builder().url(jsUrl).build();
         List<Endpoint> results = new ArrayList<>();
@@ -85,35 +141,25 @@ public class JsAnalyzerModule implements ReconModule {
                 List<String> jsluiceResults = tryJsluice(jsUrl);
                 if (!jsluiceResults.isEmpty()) {
                     for (String path : jsluiceResults) {
-                        String url = toAbsolute(path, scheme, baseHost);
+                        String url = toAbsolute(path, scheme, baseAuthority);
                         results.add(buildEndpoint(url, jsUrl, RiskLevel.LOW, registry));
                     }
-                    checkSensitiveData(content, jsUrl, baseHost, scheme, registry, results);
+                    checkSensitiveData(content, jsUrl, baseAuthority, scheme, registry, results);
                     return results;
                 }
             }
 
-            Set<String> found = new HashSet<>();
-            for (Pattern p : PATTERNS) {
-                Matcher m = p.matcher(content);
-                while (m.find()) found.add(m.group(1));
-            }
-
-            for (String path : found) {
-                String url = path.startsWith("http") ? path : toAbsolute(path, scheme, baseHost);
-                results.add(buildEndpoint(url, jsUrl, RiskLevel.LOW, registry));
-            }
-
-            checkSensitiveData(content, jsUrl, baseHost, scheme, registry, results);
+            extractPathsFromScript(content, jsUrl, baseAuthority, scheme, registry, results);
+            checkSensitiveData(content, jsUrl, baseAuthority, scheme, registry, results);
         }
         return results;
     }
 
-    private void checkSensitiveData(String content, String jsUrl, String baseHost, String scheme,
+    private void checkSensitiveData(String content, String jsUrl, String baseAuthority, String scheme,
                                      EndpointRegistry registry, List<Endpoint> results) {
         Matcher m = SENSITIVE.matcher(content);
         while (m.find()) {
-            String url = scheme + "://" + baseHost + "/[credential-found]";
+            String url = scheme + "://" + baseAuthority + "/[credential-found]";
             Endpoint ep = new Endpoint(url, "GET", EndpointSource.JS_ANALYSIS, null,
                 AuthRequirement.UNKNOWN, RiskLevel.CRITICAL,
                 Map.of("foundIn", jsUrl, "credentialType", m.group(1)), Instant.now());
@@ -130,8 +176,8 @@ public class JsAnalyzerModule implements ReconModule {
         return ep;
     }
 
-    private String toAbsolute(String path, String scheme, String host) {
-        return scheme + "://" + host + (path.startsWith("/") ? path : "/" + path);
+    private String toAbsolute(String path, String scheme, String authority) {
+        return scheme + "://" + authority + (path.startsWith("/") ? path : "/" + path);
     }
 
     private boolean isWebpackBundle(String content) {

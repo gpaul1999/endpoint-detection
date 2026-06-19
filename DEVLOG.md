@@ -17,8 +17,13 @@
 
 ### 📝 Notes
 - SSE stream gửi existing endpoints ngay khi connect, sau đó push real-time khi có mới
-- Jackson ObjectMapper dùng chung cho cả SSE serialization lẫn Javalin REST (`JavalinJackson`)
-- Chạy: `java -jar endpoint-hunter-1.0.0.jar serve` → mở `http://localhost:7070`
+- Chạy: `.\gradlew.bat bootRun` → mở `http://localhost:7171`
+
+### 🐛 Bug fixes (WebCrawlerModule + JsAnalyzerModule)
+- `resolveUrl`: `getHost()` → `getAuthority()` — fix mất port trong URL (localhost:7171 vs localhost)
+- Thêm `EventSource` vào FETCH_URL pattern — extract SSE endpoint URLs
+- Thêm `FETCH_TEMPLATE` pattern — normalize template literals `${id}` → `{id}`
+- `JsAnalyzerModule`: thêm `analyzeHtmlInlineScripts()` — parse `<script>` inline trong HTML, không chỉ file `.js` ngoài
 
 ---
 
