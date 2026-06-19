@@ -1,11 +1,11 @@
 package io.endpointhunter;
 
-import io.endpointhunter.cli.CliCommand;
-import picocli.CommandLine;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+@SpringBootApplication
 public class Main {
     public static void main(String[] args) {
-        int exitCode = new CommandLine(new CliCommand()).execute(args);
-        System.exit(exitCode);
+        SpringApplication.run(Main.class, args);
     }
 }

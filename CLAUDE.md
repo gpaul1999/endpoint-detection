@@ -19,7 +19,7 @@
 
 ```
 Language:   Java 17+
-Build:      Maven (fat jar via maven-shade-plugin)
+Build:      Gradle 8.x (fat jar via Shadow plugin 8.1.1)
 HTTP:       OkHttp 4.12.0
 HTML parse: Jsoup 1.17.2
 WebSocket:  Java-WebSocket 1.5.6
@@ -27,6 +27,7 @@ gRPC:       grpc-netty-shaded + grpc-protobuf 1.63.0
 CLI:        Picocli 4.7.5
 JSON:       Jackson 2.17.0 + jackson-datatype-jsr310
 Template:   Thymeleaf 3.1.2 (HTML report, no external CDN)
+API server: Javalin 6.3.0 (REST + SSE, bundles Jetty)
 Logging:    SLF4J + Logback
 Testing:    JUnit Jupiter 5.10.2
 ```
@@ -39,7 +40,13 @@ Testing:    JUnit Jupiter 5.10.2
 endpoint-hunter/
 ├── src/main/java/io/endpointhunter/
 │   ├── Main.java
-│   ├── cli/CliCommand.java
+│   ├── cli/
+│   │   ├── CliCommand.java
+│   │   └── ServeCommand.java
+│   ├── api/
+│   │   ├── ApiServer.java
+│   │   ├── ScanJob.java
+│   │   └── ScanJobManager.java
 │   ├── core/
 │   │   ├── Orchestrator.java
 │   │   ├── ScanConfig.java
@@ -71,11 +78,15 @@ endpoint-hunter/
 │   ├── wordlists/common.txt
 │   ├── wordlists/api-objects.txt
 │   ├── templates/report.html
+│   ├── static/index.html          ← dashboard
 │   └── logback.xml
 ├── src/test/java/io/endpointhunter/
 │   └── aggregator/UrlNormalizerTest.java
 ├── docs/endpoint-hunter-spec.md
-└── pom.xml
+├── build.gradle
+├── settings.gradle
+├── gradlew
+└── gradlew.bat
 ```
 
 ---
@@ -95,7 +106,7 @@ endpoint-hunter/
 
 | Module | Status | Notes |
 |---|---|---|
-| pom.xml | ✅ | All deps from spec |
+| build.gradle | ✅ | All deps from spec, Shadow plugin for fat jar |
 | Data model | ✅ | Endpoint record + enums |
 | Core (Orchestrator, Registry, ScanConfig) | ✅ | |
 | PassiveReconModule | ✅ | Wayback + crt.sh + OTX |
@@ -107,6 +118,7 @@ endpoint-hunter/
 | RiskClassifier | ✅ | 8 heuristic rules từ spec |
 | ReportGenerator (JSON/MD/HTML) | ✅ | HTML dùng Thymeleaf |
 | CLI (Picocli) | ✅ | Tất cả flags từ spec |
+| REST API + Dashboard | ✅ | Javalin 6, SSE live updates, `serve` subcommand |
 
 ---
 

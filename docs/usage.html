@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endpoint Hunter — Hướng dẫn sử dụng</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2128;
+    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #58a6ff; --green: #3fb950; --yellow: #d29922;
+    --red: #f85149; --orange: #db6d28; --purple: #bc8cff;
+    --pink: #ff7b72;
+  }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px; line-height: 1.7;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .page { display: flex; min-height: 100vh; }
+  nav {
+    width: 260px; flex-shrink: 0; background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0; position: sticky; top: 0; height: 100vh;
+    overflow-y: auto;
+  }
+  nav .logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  nav .logo h1 { font-size: 17px; font-weight: 700; color: var(--accent); }
+  nav .logo p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  nav ul { list-style: none; }
+  nav ul li a {
+    display: block; padding: 7px 20px; font-size: 13px; color: var(--muted);
+    border-left: 2px solid transparent; transition: all .15s;
+  }
+  nav ul li a:hover { color: var(--text); background: var(--surface2); text-decoration: none; }
+  nav ul li a.active { color: var(--accent); border-left-color: var(--accent); background: var(--surface2); }
+  nav .section-label {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .08em;
+    padding: 16px 20px 4px;
+  }
+  main { flex: 1; max-width: 860px; padding: 48px 56px; }
+  @media (max-width: 768px) { nav { display: none; } main { padding: 24px 20px; } }
+
+  /* Typography */
+  h1 { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+  h2 { font-size: 22px; font-weight: 600; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 16px; font-weight: 600; margin: 28px 0 10px; }
+  p { margin-bottom: 14px; color: #cdd9e5; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; color: #cdd9e5; }
+  .subtitle { color: var(--muted); font-size: 16px; margin-bottom: 32px; }
+
+  /* Badges / chips */
+  .method {
+    display: inline-block; padding: 2px 9px; border-radius: 5px;
+    font-family: monospace; font-size: 12px; font-weight: 700;
+  }
+  .GET    { background: #0d3349; color: #58a6ff; }
+  .POST   { background: #1a3a2a; color: #3fb950; }
+  .badge  { display: inline-block; padding: 1px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .risk-CRITICAL { background: #3a1a1a; color: var(--red); }
+  .risk-HIGH     { background: #3a2a1a; color: var(--orange); }
+  .risk-MEDIUM   { background: #3a321a; color: var(--yellow); }
+  .risk-LOW      { background: #1a3a2a; color: var(--green); }
+  .tag { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; font-size: 12px; color: var(--muted); margin: 2px; }
+
+  /* Endpoint blocks */
+  .endpoint {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 24px; overflow: hidden;
+  }
+  .endpoint-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .endpoint-path { font-family: monospace; font-size: 14px; font-weight: 600; }
+  .endpoint-desc { font-size: 13px; color: var(--muted); margin-left: auto; }
+  .endpoint-body { padding: 18px; }
+
+  /* Code blocks */
+  pre {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px; overflow-x: auto;
+    font-family: 'Consolas', 'Fira Code', monospace; font-size: 13px;
+    line-height: 1.6; margin: 10px 0 16px; color: #e6edf3;
+  }
+  code {
+    font-family: 'Consolas', monospace; font-size: 13px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px; color: var(--pink);
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; }
+  .comment { color: #6e7681; }
+  .key { color: #79c0ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #f2cc60; }
+  .kw  { color: var(--pink); }
+  .prop { color: #ff7b72; }
+
+  /* Param tables */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; border-bottom: 2px solid var(--border); }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td:first-child { font-family: monospace; font-size: 13px; color: var(--pink); white-space: nowrap; }
+  td:nth-child(2) { color: var(--purple); }
+  td:nth-child(3) { color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  /* Callouts */
+  .callout {
+    border-radius: 8px; padding: 14px 16px; margin: 16px 0;
+    border-left: 3px solid; font-size: 14px;
+  }
+  .callout-info  { background: #0d2840; border-color: var(--accent); color: #a5c8f0; }
+  .callout-warn  { background: #2d2208; border-color: var(--yellow); color: #e3c872; }
+  .callout-tip   { background: #0d2818; border-color: var(--green); color: #7ee787; }
+
+  /* Steps */
+  .steps { counter-reset: step; }
+  .step { display: flex; gap: 16px; margin-bottom: 20px; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    flex-shrink: 0; width: 28px; height: 28px;
+    background: var(--accent); color: #000; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; margin-top: 2px;
+  }
+  .step-content h3 { margin: 0 0 6px; font-size: 15px; }
+
+  /* Module cards */
+  .module-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  @media (max-width: 600px) { .module-grid { grid-template-columns: 1fr; } }
+  .module-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .module-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .module-card p { font-size: 12px; color: var(--muted); margin: 0; }
+  .module-name { font-family: monospace; color: var(--accent); }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<!-- Sidebar nav -->
+<nav>
+  <div class="logo">
+    <h1>&#x1f3af; Endpoint Hunter</h1>
+    <p>API Documentation v1.0</p>
+  </div>
+  <div class="section-label">Bắt đầu</div>
+  <ul>
+    <li><a href="#quickstart">Quick start</a></li>
+    <li><a href="#run">Chạy service</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+  </ul>
+  <div class="section-label">API Reference</div>
+  <ul>
+    <li><a href="#post-scan">POST /api/scans</a></li>
+    <li><a href="#get-scans">GET /api/scans</a></li>
+    <li><a href="#get-scan-id">GET /api/scans/{id}</a></li>
+    <li><a href="#sse">GET /api/scans/{id}/stream</a></li>
+  </ul>
+  <div class="section-label">Chi tiết</div>
+  <ul>
+    <li><a href="#modules">Modules</a></li>
+    <li><a href="#risk">Risk levels</a></li>
+    <li><a href="#response">Response schema</a></li>
+    <li><a href="#examples">Ví dụ thực tế</a></li>
+  </ul>
+</nav>
+
+<!-- Main content -->
+<main>
+
+  <h1>Endpoint Hunter</h1>
+  <p class="subtitle">Backend service phát hiện HTTP endpoints, API, WebSocket, gRPC từ một website bất kỳ.</p>
+
+  <!-- ── QUICK START ── -->
+  <h2 id="quickstart">Quick start</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-content">
+        <h3>Chạy service</h3>
+        <pre>.\gradlew.bat bootRun</pre>
+        Service khởi động tại <code>http://localhost:7171</code>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h3>Bắt đầu một scan</h3>
+        <pre><span class="kw">POST</span> http://localhost:7171/api/scans
+Content-Type: application/json
+
+{
+  <span class="key">"target"</span>: <span class="str">"https://example.com"</span>
+}</pre>
+        Nhận về <code>jobId</code> ngay lập tức.
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h3>Lấy kết quả</h3>
+        <pre><span class="kw">GET</span> http://localhost:7171/api/scans/<span class="str">{jobId}</span></pre>
+        Poll endpoint này hoặc dùng SSE stream để nhận realtime.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHẠY SERVICE ── -->
+  <h2 id="run">Chạy service</h2>
+  <h3>Development</h3>
+  <pre>.\gradlew.bat bootRun</pre>
+
+  <h3>Production (build JAR trước)</h3>
+  <pre>.\gradlew.bat bootJar
+java -jar build\libs\endpoint-detection-1.0.0.jar</pre>
+
+  <h3>Đổi port</h3>
+  <pre><span class="comment"># Qua argument</span>
+java -jar endpoint-detection-1.0.0.jar --server.port=8080
+
+<span class="comment"># Hoặc sửa application.properties</span>
+server.port=8080</pre>
+
+  <!-- ── DASHBOARD ── -->
+  <h2 id="dashboard">Dashboard</h2>
+  <p>Truy cập <a href="http://localhost:7171">http://localhost:7171</a> để dùng giao diện web — tạo scan, theo dõi job status, và xem endpoints realtime.</p>
+  <div class="callout callout-tip">Dashboard tự động nhận endpoints qua SSE khi scan đang chạy. Không cần refresh trang.</div>
+
+  <hr>
+
+  <!-- ── POST /api/scans ── -->
+  <h2 id="post-scan">POST /api/scans</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method POST">POST</span>
+      <span class="endpoint-path">/api/scans</span>
+      <span class="endpoint-desc">Tạo và bắt đầu một scan mới</span>
+    </div>
+    <div class="endpoint-body">
+
+      <h3>Request body</h3>
+      <table>
+        <tr><th>Field</th><th>Type</th><th>Default</th><th>Mô tả</th></tr>
+        <tr><td>target <span style="color:var(--red)">*</span></td><td>string</td><td>—</td><td>URL gốc cần scan (bắt buộc)</td></tr>
+        <tr><td>depth</td><td>number</td><td>3</td><td>Độ sâu crawl</td></tr>
+        <tr><td>threads</td><td>number</td><td>20</td><td>Số thread song song</td></tr>
+        <tr><td>timeout</td><td>number</td><td>5000</td><td>Timeout mỗi request (ms)</td></tr>
+        <tr><td>scanSubdomains</td><td>boolean</td><td>false</td><td>Có scan subdomain không</td></tr>
+        <tr><td>modules</td><td>string[]</td><td>tất cả</td><td>Chọn module cụ thể (xem <a href="#modules">Modules</a>)</td></tr>
+        <tr><td>wordlists</td><td>string[]</td><td>[]</td><td>Đường dẫn file wordlist bổ sung</td></tr>
+        <tr><td>cookies</td><td>string[]</td><td>[]</td><td>Cookie header (vd: <code>"session=abc"</code>)</td></tr>
+        <tr><td>headers</td><td>object</td><td>{}</td><td>Custom HTTP headers</td></tr>
+      </table>
+
+      <h3>Ví dụ — scan tối giản</h3>
+      <pre>{
+  <span class="key">"target"</span>: <span class="str">"https://example.com"</span>
+}</pre>
+
+      <h3>Ví dụ — scan đầy đủ tùy chọn</h3>
+      <pre>{
+  <span class="key">"target"</span>:         <span class="str">"https://example.com"</span>,
+  <span class="key">"depth"</span>:          <span class="num">5</span>,
+  <span class="key">"threads"</span>:        <span class="num">30</span>,
+  <span class="key">"timeout"</span>:        <span class="num">8000</span>,
+  <span class="key">"scanSubdomains"</span>: <span class="kw">true</span>,
+  <span class="key">"modules"</span>:        [<span class="str">"passive"</span>, <span class="str">"crawler"</span>, <span class="str">"js"</span>],
+  <span class="key">"cookies"</span>:        [<span class="str">"session=abc123"</span>],
+  <span class="key">"headers"</span>:        { <span class="key">"Authorization"</span>: <span class="str">"Bearer token"</span> },
+  <span class="key">"wordlists"</span>:      [<span class="str">"C:/tools/SecLists/Discovery/Web-Content/common.txt"</span>]
+}</pre>
+
+      <h3>Response — 201 Created</h3>
+      <pre>{
+  <span class="key">"jobId"</span>: <span class="str">"a2db0ccd4742"</span>
+}</pre>
+      <div class="callout callout-info">Scan chạy bất đồng bộ. <code>jobId</code> dùng để poll kết quả hoặc mở SSE stream.</div>
+    </div>
+  </div>
+
+  <!-- ── GET /api/scans ── -->
+  <h2 id="get-scans">GET /api/scans</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method GET">GET</span>
+      <span class="endpoint-path">/api/scans</span>
+      <span class="endpoint-desc">Danh sách tất cả scan jobs (mới nhất trước)</span>
+    </div>
+    <div class="endpoint-body">
+      <h3>Response — 200 OK</h3>
+      <pre>[
+  {
+    <span class="key">"id"</span>:             <span class="str">"a2db0ccd4742"</span>,
+    <span class="key">"target"</span>:         <span class="str">"https://example.com"</span>,
+    <span class="key">"status"</span>:         <span class="str">"RUNNING"</span>,          <span class="comment">// PENDING | RUNNING | COMPLETE | FAILED</span>
+    <span class="key">"startedAt"</span>:      <span class="str">"2026-06-20T01:27:14Z"</span>,
+    <span class="key">"completedAt"</span>:    <span class="kw">null</span>,
+    <span class="key">"endpointCount"</span>:  <span class="num">42</span>
+  }
+]</pre>
+    </div>
+  </div>
+
+  <!-- ── GET /api/scans/{id} ── -->
+  <h2 id="get-scan-id">GET /api/scans/{id}</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method GET">GET</span>
+      <span class="endpoint-path">/api/scans/{id}</span>
+      <span class="endpoint-desc">Chi tiết job + toàn bộ endpoints đã tìm thấy</span>
+    </div>
+    <div class="endpoint-body">
+      <h3>Response — 200 OK</h3>
+      <pre>{
+  <span class="key">"id"</span>:             <span class="str">"a2db0ccd4742"</span>,
+  <span class="key">"target"</span>:         <span class="str">"https://example.com"</span>,
+  <span class="key">"status"</span>:         <span class="str">"COMPLETE"</span>,
+  <span class="key">"startedAt"</span>:      <span class="str">"2026-06-20T01:27:14Z"</span>,
+  <span class="key">"completedAt"</span>:    <span class="str">"2026-06-20T01:29:03Z"</span>,
+  <span class="key">"endpointCount"</span>:  <span class="num">87</span>,
+  <span class="key">"endpoints"</span>: [
+    {
+      <span class="key">"url"</span>:           <span class="str">"https://example.com/api/v1/users"</span>,
+      <span class="key">"method"</span>:        <span class="str">"GET"</span>,
+      <span class="key">"source"</span>:        <span class="str">"CRAWLER"</span>,
+      <span class="key">"statusCode"</span>:    <span class="num">200</span>,
+      <span class="key">"auth"</span>:          <span class="str">"BEARER"</span>,
+      <span class="key">"risk"</span>:          <span class="str">"HIGH"</span>,
+      <span class="key">"meta"</span>:          { <span class="key">"content-type"</span>: <span class="str">"application/json"</span> },
+      <span class="key">"discoveredAt"</span>:  <span class="str">"2026-06-20T01:27:45Z"</span>
+    }
+  ]
+}</pre>
+      <p>Nếu job đang <code>RUNNING</code>, <code>endpoints</code> trả về những gì đã tìm được đến thời điểm đó.</p>
+      <div class="callout callout-warn">Trả về <strong>404</strong> nếu <code>id</code> không tồn tại.</div>
+    </div>
+  </div>
+
+  <!-- ── SSE ── -->
+  <h2 id="sse">GET /api/scans/{id}/stream</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method GET">GET</span>
+      <span class="endpoint-path">/api/scans/{id}/stream</span>
+      <span class="endpoint-desc">SSE — nhận endpoints realtime khi scan đang chạy</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Trả về <code>text/event-stream</code>. Kết nối giữ mở cho đến khi scan hoàn tất.</p>
+
+      <h3>Các event</h3>
+      <table>
+        <tr><th>Event name</th><th>Data</th><th>Ý nghĩa</th></tr>
+        <tr><td>endpoint</td><td>JSON object Endpoint</td><td>Mỗi endpoint mới tìm được</td></tr>
+        <tr><td>complete</td><td><code>{"status":"COMPLETE","total":87}</code></td><td>Scan xong, kết nối đóng</td></tr>
+        <tr><td>error</td><td>Message string</td><td>Job không tồn tại hoặc lỗi</td></tr>
+      </table>
+
+      <h3>Ví dụ dùng JavaScript (EventSource)</h3>
+      <pre><span class="kw">const</span> es = <span class="kw">new</span> EventSource(<span class="str">`/api/scans/${jobId}/stream`</span>);
+
+es.addEventListener(<span class="str">'endpoint'</span>, e =&gt; {
+  <span class="kw">const</span> endpoint = JSON.parse(e.data);
+  console.log(endpoint.method, endpoint.url, endpoint.risk);
+});
+
+es.addEventListener(<span class="str">'complete'</span>, e =&gt; {
+  <span class="kw">const</span> { status, total } = JSON.parse(e.data);
+  console.log(<span class="str">`Done: ${total} endpoints found`</span>);
+  es.close();
+});</pre>
+
+      <h3>Ví dụ dùng curl</h3>
+      <pre>curl -N http://localhost:7171/api/scans/<span class="str">a2db0ccd4742</span>/stream</pre>
+      <div class="callout callout-info">Khi connect, server gửi ngay tất cả endpoints đã tìm được, sau đó tiếp tục push realtime.</div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── MODULES ── -->
+  <h2 id="modules">Modules</h2>
+  <p>Mỗi module thu thập endpoints theo cách khác nhau. Mặc định tất cả đều bật. Dùng field <code>modules</code> để chỉ chọn một số.</p>
+
+  <div class="module-grid">
+    <div class="module-card">
+      <h4><span class="module-name">"passive"</span> — Passive Recon</h4>
+      <p>Thu thập từ Wayback Machine, crt.sh, AlienVault OTX. Không gửi request trực tiếp đến target.</p>
+    </div>
+    <div class="module-card">
+      <h4><span class="module-name">"crawler"</span> — Web Crawler</h4>
+      <p>Crawl BFS các trang HTML, extract links và form actions. Hỗ trợ Playwright cho SPA (nếu có).</p>
+    </div>
+    <div class="module-card">
+      <h4><span class="module-name">"js"</span> — JS Analyzer</h4>
+      <p>Phân tích file JavaScript bằng regex để tìm API paths ẩn trong bundle.</p>
+    </div>
+    <div class="module-card">
+      <h4><span class="module-name">"fuzzer"</span> — Fuzzer</h4>
+      <p>Brute-force path với wordlist, thử bypass 403, và detect API versioning (<code>/v1/</code>, <code>/v2/</code>...).</p>
+    </div>
+    <div class="module-card">
+      <h4><span class="module-name">"protocol"</span> — Protocol Scanner</h4>
+      <p>Detect WebSocket, GraphQL endpoint, và gRPC service.</p>
+    </div>
+  </div>
+
+  <h3>Ví dụ — chỉ chạy passive + crawler</h3>
+  <pre>{
+  <span class="key">"target"</span>:  <span class="str">"https://example.com"</span>,
+  <span class="key">"modules"</span>: [<span class="str">"passive"</span>, <span class="str">"crawler"</span>]
+}</pre>
+
+  <!-- ── RISK ── -->
+  <h2 id="risk">Risk levels</h2>
+  <p>Mỗi endpoint được xếp loại rủi ro dựa trên 8 heuristic rules.</p>
+  <table>
+    <tr><th>Level</th><th>Ý nghĩa</th><th>Ví dụ</th></tr>
+    <tr>
+      <td><span class="badge risk-CRITICAL">CRITICAL</span></td>
+      <td>Nguy cơ cao, cần xem ngay</td>
+      <td><code>/admin</code>, <code>/api/users/delete</code>, auth bypass</td>
+    </tr>
+    <tr>
+      <td><span class="badge risk-HIGH">HIGH</span></td>
+      <td>Endpoint nhạy cảm, cần auth</td>
+      <td><code>/api/v1/users</code>, <code>/internal/</code>, export endpoints</td>
+    </tr>
+    <tr>
+      <td><span class="badge risk-MEDIUM">MEDIUM</span></td>
+      <td>Đáng chú ý, kiểm tra thêm</td>
+      <td>Endpoint có params, redirect chains</td>
+    </tr>
+    <tr>
+      <td><span class="badge risk-LOW">LOW</span></td>
+      <td>Thông thường</td>
+      <td>Static assets, public pages</td>
+    </tr>
+  </table>
+
+  <!-- ── RESPONSE SCHEMA ── -->
+  <h2 id="response">Response schema — Endpoint object</h2>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Mô tả</th></tr>
+    <tr><td>url</td><td>string</td><td>URL đầy đủ đã normalize</td></tr>
+    <tr><td>method</td><td>string</td><td>HTTP method: GET, POST, PUT...</td></tr>
+    <tr><td>source</td><td>string</td><td>Module tìm ra: CRAWLER, JS_ANALYSIS, FUZZER, PASSIVE, PROTOCOL_SCAN</td></tr>
+    <tr><td>statusCode</td><td>number | null</td><td>HTTP status code nhận được</td></tr>
+    <tr><td>auth</td><td>string | null</td><td>Loại auth phát hiện: NONE, BEARER, BASIC, API_KEY, COOKIE</td></tr>
+    <tr><td>risk</td><td>string</td><td>LOW | MEDIUM | HIGH | CRITICAL</td></tr>
+    <tr><td>meta</td><td>object</td><td>Metadata bổ sung (content-type, redirect target...)</td></tr>
+    <tr><td>discoveredAt</td><td>ISO 8601</td><td>Thời điểm tìm thấy</td></tr>
+  </table>
+
+  <!-- ── EXAMPLES ── -->
+  <h2 id="examples">Ví dụ thực tế</h2>
+
+  <h3>Scan nhanh với curl</h3>
+  <pre><span class="comment"># 1. Bắt đầu scan</span>
+curl -s -X POST http://localhost:7171/api/scans \
+  -H "Content-Type: application/json" \
+  -d '{"target":"https://example.com","modules":["passive","crawler"]}' | jq .
+
+<span class="comment"># Output: {"jobId":"a2db0ccd4742"}</span>
+
+<span class="comment"># 2. Xem kết quả</span>
+curl -s http://localhost:7171/api/scans/a2db0ccd4742 | jq '.endpoints[] | {url,method,risk}'
+
+<span class="comment"># 3. Hoặc nhận realtime</span>
+curl -N http://localhost:7171/api/scans/a2db0ccd4742/stream</pre>
+
+  <h3>Scan với auth (authenticated session)</h3>
+  <pre>curl -X POST http://localhost:7171/api/scans \
+  -H "Content-Type: application/json" \
+  -d '{
+    "target": "https://app.example.com",
+    "cookies": ["sessionid=abc123; csrftoken=xyz"],
+    "headers": {"X-API-Key": "secret"},
+    "modules": ["crawler", "js", "fuzzer"]
+  }'</pre>
+
+  <h3>Lọc endpoints HIGH/CRITICAL sau khi scan xong</h3>
+  <pre>curl -s http://localhost:7171/api/scans/<span class="str">a2db0ccd4742</span> \
+  | jq '[.endpoints[] | select(.risk == "HIGH" or .risk == "CRITICAL")]'</pre>
+
+  <h3>Dùng với Python</h3>
+  <pre><span class="kw">import</span> requests, time
+
+<span class="comment"># Start scan</span>
+r = requests.post(<span class="str">"http://localhost:7171/api/scans"</span>,
+                  json={<span class="str">"target"</span>: <span class="str">"https://example.com"</span>})
+job_id = r.json()[<span class="str">"jobId"</span>]
+
+<span class="comment"># Poll until complete</span>
+<span class="kw">while True</span>:
+    job = requests.get(f<span class="str">"http://localhost:7171/api/scans/{job_id}"</span>).json()
+    print(f<span class="str">"Status: {job['status']} — {job['endpointCount']} endpoints"</span>)
+    <span class="kw">if</span> job[<span class="str">"status"</span>] <span class="kw">in</span> (<span class="str">"COMPLETE"</span>, <span class="str">"FAILED"</span>):
+        <span class="kw">break</span>
+    time.sleep(<span class="num">5</span>)
+
+<span class="comment"># Print critical findings</span>
+<span class="kw">for</span> ep <span class="kw">in</span> job[<span class="str">"endpoints"</span>]:
+    <span class="kw">if</span> ep[<span class="str">"risk"</span>] == <span class="str">"CRITICAL"</span>:
+        print(ep[<span class="str">"method"</span>], ep[<span class="str">"url"</span>])</pre>
+
+  <div class="callout callout-warn">
+    <strong>Lưu ý:</strong> Chỉ sử dụng trên các target mà bạn được phép kiểm thử (bug bounty, pentest có authorization). Không dùng cho mục đích tấn công.
+  </div>
+
+</main>
+</div>
+
+<script>
+  // Highlight active nav link on scroll
+  const sections = document.querySelectorAll('h2[id]');
+  const links = document.querySelectorAll('nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

@@ -4,6 +4,33 @@
 
 ---
 
+## 2026-06-20
+
+### ✅ Completed
+- Thêm REST API + web dashboard với SSE live updates (Javalin 6)
+- `EndpointRegistry`: thêm listener callback để stream endpoint realtime
+- `Orchestrator`: nhận external registry, `outputPath` nullable (bỏ qua report generation nếu null)
+- `ScanJob`, `ScanJobManager`: quản lý background scan jobs
+- `ApiServer`: `POST /api/scans`, `GET /api/scans`, `GET /api/scans/{id}`, `GET /api/scans/{id}/stream` (SSE)
+- `ServeCommand` (Picocli subcommand): `endpoint-hunter serve --port 7070`
+- Dashboard HTML: dark theme, live endpoint table filter/sort, SSE live feed, risk stats
+
+### 📝 Notes
+- SSE stream gửi existing endpoints ngay khi connect, sau đó push real-time khi có mới
+- Jackson ObjectMapper dùng chung cho cả SSE serialization lẫn Javalin REST (`JavalinJackson`)
+- Chạy: `java -jar endpoint-hunter-1.0.0.jar serve` → mở `http://localhost:7070`
+
+---
+
+## 2026-06-19
+
+### ✅ Completed
+- Migrate build system từ Maven sang Gradle (build.gradle + settings.gradle + Gradle wrapper đã có sẵn)
+- Xóa `target/` directory (Maven build output)
+- Cập nhật `CLAUDE.md`: build tool, project structure, module status
+
+---
+
 ## 2026-06-18
 
 ### ✅ Completed
@@ -24,4 +51,6 @@
 - gRPC detection dùng OkHttp HTTP/2 probe thay vì grpc-java stubs (tránh phức tạp proto compilation)
 - Playwright và jsluice là best-effort subprocesses — fail gracefully nếu không có
 - Bundled wordlists là placeholder nhỏ — production nên dùng SecLists qua `-w` flag
-- Chưa chạy `mvn compile` để verify — cần Maven cài sẵn
+- Gradle wrapper tự download Gradle 8.7 lần đầu (~30s), các lần sau cached
+- Wayback Machine + crt.sh hay timeout từ mạng dân dụng — bình thường, tăng `--timeout` hoặc dùng proxy
+- Commit đầu tiên: `d47af65`

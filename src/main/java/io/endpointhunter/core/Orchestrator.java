@@ -31,12 +31,17 @@ public class Orchestrator {
     private static final Logger log = LoggerFactory.getLogger(Orchestrator.class);
 
     private final ScanConfig config;
-    private final EndpointRegistry registry = new EndpointRegistry();
+    private final EndpointRegistry registry;
     private final Aggregator aggregator = new Aggregator();
     private final RiskClassifier classifier = new RiskClassifier();
 
     public Orchestrator(ScanConfig config) {
+        this(config, new EndpointRegistry());
+    }
+
+    public Orchestrator(ScanConfig config, EndpointRegistry registry) {
         this.config = config;
+        this.registry = registry;
     }
 
     public List<Endpoint> run(Path outputPath) throws Exception {
@@ -72,7 +77,9 @@ public class Orchestrator {
         ReportGenerator.ScanMeta meta = new ReportGenerator.ScanMeta(
             config.targetUrl(), startedAt, completedAt, totalDiscovered);
 
-        generateReports(classified, meta, outputPath);
+        if (outputPath != null) {
+            generateReports(classified, meta, outputPath);
+        }
 
         log.info("[Orchestrator] Scan complete. Unique endpoints: {}", classified.size());
         return classified;
